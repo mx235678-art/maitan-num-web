@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>脉探捡漏 · 指定编号</title>
+<style>
+body{font-family:sans-serif;background:#fdf7f5;color:#3d1f24;margin:0;padding:14px}
+.cards{display:flex;gap:8px}.card{flex:1;background:#fff;border-radius:10px;padding:10px}
+.card small{color:#966267}.card b{display:block;color:#c92a2a;font-size:19px;margin-top:2px}
+h2{font-size:16px;margin:16px 0 8px}label{color:#966267;font-size:13px;display:block;margin:10px 0 4px}
+input,select{width:100%;box-sizing:border-box;background:#fff;border:1px solid #f0d5da;border-radius:8px;padding:11px;font-size:15px}
+.row{display:flex;gap:8px}.row>div{flex:1}
+#log{white-space:pre-wrap;font-size:12px;color:#966267;margin-top:14px;line-height:1.7}
+.btns{display:flex;gap:10px;margin-top:16px;position:sticky;bottom:12px}
+button{border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:bold}
+#start{flex:1;background:#d95d7a;color:#fff}#stop{width:110px;background:#3d1f24;color:#fff}
+#login{background:#f3d9de;color:#3d1f24;width:100%;margin-top:10px;padding:12px}
+</style></head><body>
+<div class="cards">
+<div class="card"><small>状态</small><b id="status">离线</b></div>
+<div class="card"><small>最低限价</small><b id="floor">-</b></div>
+<div class="card"><small>已锁到</small><b id="prog">0/0</b></div>
+</div>
+<h2>捡漏 · 指定编号</h2>
+<label>藏品</label><select id="item"></select>
+<label>编号（多个逗号隔开）</label><input id="nums" placeholder="如 514535,500448">
+<div class="row"><div><label>限价¥</label><input id="maxPrice" type="number" step="0.01" value="1"></div>
+<div><label>间隔ms</label><input id="interval" type="number" value="1100"></div></div>
+<div class="row"><div><label>手机号</label><input id="phone" placeholder="脉探手机号"></div>
+<div><label>登录密码</label><input id="pwd" type="password" placeholder="登录密码"></div></div>
+<button id="login">登录</button>
+<div id="log"></div>
+<div class="btns"><button id="start">一键上车 · 捡漏</button><button id="stop">停止</button></div>
+<script>
+var API='https://gateway.maitan.net/lafe', token=localStorage.getItem('mt_token')||'', running=false, stopFlag=false, ITEMS=[];
+var $=function(id){return document.getElementById(id)};
+function log(m){var t=new Date(),p=function(n){return(n<10?'0':'')+n};
+ $('log').textContent=p(t.getHours())+':'+p(t.getMinutes())+':'+p(t.getSeconds())+' '+m+'\n'+$('log').textContent;}
+function req(method,path,obj){var h={'Accept':'application/json'};if(token)h.Authorization='Bearer '+token;
+ return fetch(API+path,{method:method,headers:h,body:obj?JSON.stringify(obj):undefined}).then(function(r){return r.json()}).catch(function(){return{code:-99,msg:'网络错误'}});}
+function ok(r){return r&&(r.code===200||r.code===0)}
+function findToken(d){if(!d||typeof d!=='object')return'';var ks=['accessToken','token','access_token','jwt'];
+ for(var i=0;i<ks.length;i++)if(d[ks[i]])return String(d[ks[i]]);
+ for(var k in d){var t=findToken(d[k]);if(t)return t}return''}
+function login(){return req('POST','/ums/login/password',{phone:$('phone').value.trim(),password:$('pwd').value}).then(function(r){
+ var tok=ok(r)?findToken(r.data):'';
+ if(tok){token=tok;localStorage.setItem('mt_token',tok);localStorage.setItem('mt_phone',$('phone').value.trim());
+  $('status').textContent='在线';log('登录成功');return true}
+ log('登录失败 code='+r.code+' '+(r.msg||''));$('status').textContent='离线';return false})}
+function loadItems(){req('GET','/ums/catalog/market/products?page=1&pageSize=100').then(function(r){
+ ITEMS=ok(r)&&r.data&&r.data.list?r.data.list:[];
+ $('item').innerHTML=ITEMS.map(function(x,i){return '<option value="'+i+'">'+x.name+' 地板¥'+(x.minPriceCents?x.minPriceCents/100:'-')+' 限价¥'+(x.maxPriceCents?x.maxPriceCents/100:'-')+'</option>'}).join('');
+ var d=ITEMS.findIndex(function(x){return x.name==='福运绵长'});if(d>=0)$('item').value=d;sel();
+ log('藏品加载 '+ITEMS.length+' 个')})}
+function sel(){var it=ITEMS[$('item').value];if(it)$('floor').textContent='¥'+(it.minPriceCents?it.minPriceCents/100:'-')}
+$('item').onchange=sel;$('login').onclick=login;
+$('phone').value=localStorage.getItem('mt_phone')||'';
+$('nums').value=localStorage.getItem('wantNums')||'';
+$('maxPrice').value=localStorage.getItem('wantMaxPrice')||'1';
+$('interval').value=localStorage.getItem('wantInterval')||'1100';
+function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
+$('stop').onclick=function(){stopFlag=true;log('点停止')};
+$('start').onclick=async function(){
+ if(running)return;
+ var it=ITEMS[$('item').value];if(!it){alert('先选藏品');return}
+ var want={};$('nums').value.split(/[,，\s]+/).forEach(function(s){s=s.replace(/^#/,'').trim();if(s)want[s]=true});
+ if(!Object.keys(want).length){alert('先填指定编号');return}
+ var maxPrice=parseFloat($('maxPrice').value)||1, interval=parseInt($('interval').value)||1100;
+ if(!confirm(it.name+' 编号 '+Object.keys(want).join(',')+'\n限价 ¥'+maxPrice+' 间隔 '+interval+'ms\n手动支付'))return;
+ localStorage.setItem('wantNums',$('nums').value);localStorage.setItem('wantMaxPrice',maxPrice);localStorage.setItem('wantInterval',interval);
+ if(!token&&!(await login()))return;
+ running=true;stopFlag=false;$('start').textContent='运行中…';$('status').textContent='捡漏中';
+ var got={},rounds=0,t0=Date.now(),target=Object.keys(want).length;
+ $('prog').textContent='0/'+target;
+ log('开打 '+it.name+' 指定编号 '+Object.keys(want).join(',')+' 限价¥'+maxPrice+' 间隔'+interval+'ms 手动支付');
+ while(!stopFlag){
+  rounds++;var found=[];
+  for(var page=1;page<=5&&!stopFlag;page++){
+   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&pageSize=100&sortBy=price&sortDesc=false');
+   if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||''));
+    if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
+    break}
+   var list=(r.data&&(r.data.list||r.data.records))||[];
+   if(!list.length)break;
+   list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
+    if(want[num]&&!got[num])found.push(row)});
+   if(list.length<100)break;
+  }
+  if(!found.length&&rounds%10===0)log('第'+rounds+'轮 没见到指定编号 已等'+Math.round((Date.now()-t0)/1000)+'秒');
+  for(var i=0;i<found.length&&!stopFlag;i++){
+   var row=found[i],num=String(row.gNum||row.serialNumber||'');
+   var price=Number(row.price||row.salePrice||row.amount||0);
+   if(price>maxPrice){log('#'+num+' ¥'+price+' 超限价¥'+maxPrice+' 跳过');continue}
+   var r2=await req('POST','/oms/v2/order/c2c/create',{payChannel:3,deviceInfo:'Web/Mobile',mac:'web',redirectUrl:'https://veins.maitan.net/profile/',pid:it.productId,listingId:String(row.id||row.listingId||row.goodsId||'')});
+   var oid=r2.data&&(r2.data.orderID||r2.data.orderId||r2.data.id);
+   if(ok(r2)&&oid){got[num]=true;
+    $('prog').textContent=Object.keys(got).length+'/'+target;$('status').textContent='已锁到';
+    log('★★锁到 '+it.name+' #'+num+' ¥'+price+' 订单 '+oid+' 进度 '+Object.keys(got).length+'/'+target+' 去脉探订单手动付');
+    if(navigator.vibrate)navigator.vibrate(500);
+   }else{log('#'+num+' 单锁失败 code='+r2.code+' '+(r2.msg||''));
+    if(r2.code===7||r2.code===401)await login()}
+  }
+  if(Object.keys(got).length>=target){log('指定编号全部买到, 停');break}
+  await sleep(interval);
+ }
+ running=false;$('start').textContent='一键上车 · 捡漏';$('status').textContent='已停止';
+ log('已下车 买到 '+Object.keys(got).length+'/'+target);
+};
+loadItems();log('就绪 填编号点上车 手动支付');
+</script></body></html>
