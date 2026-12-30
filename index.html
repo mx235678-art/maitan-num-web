@@ -7,7 +7,7 @@ body{font-family:sans-serif;background:#fdf7f5;color:#3d1f24;margin:0;padding:14
 h2{font-size:16px;margin:16px 0 8px}label{color:#966267;font-size:13px;display:block;margin:10px 0 4px}
 input,select{width:100%;box-sizing:border-box;background:#fff;border:1px solid #f0d5da;border-radius:8px;padding:11px;font-size:15px}
 .row{display:flex;gap:8px}.row>div{flex:1}
-#log{white-space:pre-wrap;font-size:12px;color:#966267;margin-top:14px;line-height:1.7}
+#log{height:220px;overflow-y:auto;white-space:pre-wrap;font-size:12px;color:#966267;margin-top:14px;line-height:1.7}
 .btns{display:flex;gap:10px;margin-top:16px;position:sticky;bottom:12px}
 button{border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:bold}
 #start{flex:1;background:#d95d7a;color:#fff}#stop{width:110px;background:#3d1f24;color:#fff}
@@ -71,7 +71,7 @@ $('start').onclick=async function(){
  $('prog').textContent='0/'+target;
  log('开打 '+it.name+' 指定编号 '+Object.keys(want).join(',')+' 限价¥'+maxPrice+' 间隔'+interval+'ms 手动支付');
  while(!stopFlag){
-  rounds++;var found=[];
+  rounds++;var found=[],scanned=0,seenIds={};
   for(var page=1;page<=30&&!stopFlag;page++){
    var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&pageSize=200&sortBy=price&sortDesc=false');
    if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||''));
@@ -79,12 +79,11 @@ $('start').onclick=async function(){
     break}
    var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
-   list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
+   scanned+=list.length;list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
     if(want[num]&&!got[num])found.push(row)});
-   if(rounds===1&&page===1)log('诊断 首行字段 '+JSON.stringify(list[0]).slice(0,300));
-   if(list.length<200)break;
+   var fid=String(list[0].id||list[0].listingId||list[0].gNum);if(seenIds[fid])break;seenIds[fid]=1;
   }
-  if(!found.length&&rounds%10===0)log('第'+rounds+'轮 没见到指定编号 已等'+Math.round((Date.now()-t0)/1000)+'秒');
+  if(!found.length&&rounds%10===0)log('第'+rounds+'轮 扫了'+scanned+'条 没见到指定编号 已等'+Math.round((Date.now()-t0)/1000)+'秒');
   for(var i=0;i<found.length&&!stopFlag;i++){
    var row=found[i],num=String(row.gNum||row.serialNumber||'');
    var price=Number(row.price||row.salePrice||row.amount||0);
