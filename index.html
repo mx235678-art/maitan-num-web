@@ -72,8 +72,8 @@ $('start').onclick=async function(){
  log('开打 '+it.name+' 指定编号 '+Object.keys(want).join(',')+' 限价¥'+maxPrice+' 间隔'+interval+'ms 手动支付');
  while(!stopFlag){
   rounds++;var found=[];
-  for(var page=1;page<=5&&!stopFlag;page++){
-   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&pageSize=100&sortBy=price&sortDesc=false');
+  for(var page=1;page<=30&&!stopFlag;page++){
+   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&pageSize=200&sortBy=price&sortDesc=false');
    if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||''));
     if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
     break}
@@ -81,7 +81,8 @@ $('start').onclick=async function(){
    if(!list.length)break;
    list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
     if(want[num]&&!got[num])found.push(row)});
-   if(list.length<100)break;
+   if(rounds===1&&page===1)log('诊断 首行字段 '+JSON.stringify(list[0]).slice(0,300));
+   if(list.length<200)break;
   }
   if(!found.length&&rounds%10===0)log('第'+rounds+'轮 没见到指定编号 已等'+Math.round((Date.now()-t0)/1000)+'秒');
   for(var i=0;i<found.length&&!stopFlag;i++){
