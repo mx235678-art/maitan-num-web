@@ -74,14 +74,14 @@ $('start').onclick=async function(){
   rounds++;var found=[],scanned=0,seenIds={};
   for(var page=1;page<=30&&!stopFlag;page++){
    var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&pageSize=200&sortBy=price&sortDesc=false');
-   if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||''));
+   if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||'')+(r.code===-99?' 网关限流掐连接,歇5秒':''));if(r.code===-99)await sleep(5000);
     if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
     break}
    var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
    scanned+=list.length;list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
     if(want[num]&&!got[num])found.push(row)});
-   var fid=String(list[0].id||list[0].listingId||list[0].gNum);if(seenIds[fid])break;seenIds[fid]=1;
+   var fid=String(list[0].id||list[0].listingId||list[0].gNum);if(seenIds[fid])break;seenIds[fid]=1;await sleep(interval);
   }
   if(!found.length&&rounds%10===0)log('第'+rounds+'轮 扫了'+scanned+'条 没见到指定编号 已等'+Math.round((Date.now()-t0)/1000)+'秒');
   for(var i=0;i<found.length&&!stopFlag;i++){
