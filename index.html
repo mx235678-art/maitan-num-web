@@ -73,19 +73,31 @@ $('start').onclick=async function(){
  log('开打 '+it.name+' 指定编号 '+Object.keys(want).join(',')+' 限价¥'+maxPrice+' 间隔'+interval+'ms 手动支付');
  while(!stopFlag){
   rounds++;var found=[],scanned=0,seenIds={};
-  var cursor='';for(var page=1;page<=200&&!stopFlag;page++){
-   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=price&sortDesc=false&onSaleOnly=true'+(cursor?'&cursor='+encodeURIComponent(cursor):''));
+  var cursor='';for(var page=1;page<=4000&&!stopFlag;page++){
+   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=gNum&sortDesc=false&onSaleOnly=true'+(cursor?'&cursor='+encodeURIComponent(cursor):''));
    if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||'')+(r.code===-99?' 网关限流掐连接,歇5秒':''));if(r.code===-99)await sleep(5000);
     if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
     break}
-if(rounds===1&&page===1){var wantNum=Object.keys(want)[0];
-    var probes=['size=200','count=200','num=200','limit=20&sortBy=gNum&sortDesc=false','sortBy=gNum&sortDesc=true'];
+if(rounds===1&&page===1){var wantNum=Number(Object.keys(want)[0]);
+    var cur0=(r.data&&(r.data.nextCursor||r.data.next_cursor))||'';
+    log('策略 按编号排序 cursor='+cur0);
+    try{var dec=atob(cur0.replace(/-/g,'+').replace(/_/g,'/'));log('cursor解码 '+dec.slice(0,120));
+     var obj=JSON.parse(dec);
+     for(var k in obj){if(typeof obj[k]==='number'&&obj[k]>0&&obj[k]<2000000)obj[k]=wantNum-100}
+     var crafted=btoa(JSON.stringify(obj)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+     var tr=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=gNum&sortDesc=false&onSaleOnly=true&cursor='+encodeURIComponent(crafted));
+     var tl=(tr.data&&(tr.data.list||tr.data.records))||[];
+     log('构造cursor试跳 code='+tr.code+' 首编号='+(tl[0]?(tl[0].gNum||tl[0].serialNumber):'无'));
+     if(tl.length&&Math.abs(Number(tl[0].gNum||tl[0].serialNumber)-wantNum)<5000){cursor=crafted;log('跳页成功 从目标附近扫');page=0;continue}
+    }catch(e){log('cursor非JSON '+e.message)}
+    var probes=['size=200','count=200'];
     for(var pi=0;pi<probes.length;pi++){var pr=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=5&onSaleOnly=true&'+probes[pi]);
-     var pl=(pr.data&&(pr.data.list||pr.data.records))||[];log('探针 '+probes[pi]+' code='+pr.code+' 条数='+pl.length+' 首编号='+(pl[0]?(pl[0].gNum||pl[0].serialNumber):'无')+' total='+((pr.data&&pr.data.total)||'?')+' cursor='+((pr.data&&(pr.data.nextCursor||pr.data.next_cursor))||'无'));await sleep(interval)}}
+     var pl=(pr.data&&(pr.data.list||pr.data.records))||[];log('探针 '+probes[pi]+' 条数='+pl.length);await sleep(interval)}}
       var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
    scanned+=list.length;if(rounds===1)log('诊断 页'+page+' 返回'+list.length+'条 total='+(r.data.total||r.data.totalCount||'?')+' 首编号='+(list[0].gNum||list[0].serialNumber)+' 末编号='+(list[list.length-1].gNum||list[list.length-1].serialNumber));list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
     if(want[num]&&!got[num])found.push(row)});
+   var maxWant=Math.max.apply(null,Object.keys(want).map(Number));if(list.length&&Number(list[0].gNum||list[0].serialNumber)>maxWant){log('编号已扫过目标 本轮结束');break}
    cursor=(r.data&&(r.data.nextCursor||r.data.next_cursor))||'';if(!cursor||!(r.data.hasMore??r.data.has_more))break;await sleep(interval);
   }
   if(!found.length&&rounds%10===0)log('第'+rounds+'轮 扫了'+scanned+'条 没见到指定编号 已等'+Math.round((Date.now()-t0)/1000)+'秒');
