@@ -79,7 +79,7 @@ $('start').onclick=async function(){
     break}
    var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
-   scanned+=list.length;list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
+   scanned+=list.length;if(rounds===1)log('诊断 页'+page+' 返回'+list.length+'条 total='+(r.data.total||r.data.totalCount||'?')+' 首编号='+(list[0].gNum||list[0].serialNumber)+' 末编号='+(list[list.length-1].gNum||list[list.length-1].serialNumber));list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
     if(want[num]&&!got[num])found.push(row)});
    var fid=String(list[0].id||list[0].listingId||list[0].gNum);if(seenIds[fid])break;seenIds[fid]=1;await sleep(interval);
   }
