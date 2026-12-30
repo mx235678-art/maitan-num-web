@@ -77,7 +77,10 @@ $('start').onclick=async function(){
    if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||'')+(r.code===-99?' 网关限流掐连接,歇5秒':''));if(r.code===-99)await sleep(5000);
     if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
     break}
-   var list=(r.data&&(r.data.list||r.data.records))||[];
+if(rounds===1&&page===1){var probes=['pageNum=2','current=2','offset=20','pageNo=2','p=2','start=20'];
+    for(var pi=0;pi<probes.length;pi++){var pr=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=20&sortBy=price&sortDesc=false&onSaleOnly=true&'+probes[pi]);
+     var pl=(pr.data&&(pr.data.list||pr.data.records))||[];log('探针 '+probes[pi]+' code='+pr.code+' 条数='+pl.length+' 首编号='+(pl[0]?(pl[0].gNum||pl[0].serialNumber):'无'));await sleep(interval)}}
+      var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
    scanned+=list.length;if(rounds===1)log('诊断 页'+page+' 返回'+list.length+'条 total='+(r.data.total||r.data.totalCount||'?')+' 首编号='+(list[0].gNum||list[0].serialNumber)+' 末编号='+(list[list.length-1].gNum||list[list.length-1].serialNumber));list.forEach(function(row){var num=String(row.gNum||row.serialNumber||'');
     if(want[num]&&!got[num])found.push(row)});
