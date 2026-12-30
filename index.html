@@ -64,7 +64,7 @@ $('start').onclick=async function(){
  var want={};$('nums').value.split(/[,，\s]+/).forEach(function(s){s=s.replace(/^#/,'').trim();if(s)want[s]=true});
  if(!Object.keys(want).length){alert('先填指定编号');return}
  var maxPrice=parseFloat($('maxPrice').value)||1, interval=parseInt($('interval').value)||1100;
- if(!confirm(it.name+' 编号 '+Object.keys(want).join(',')+'\n限价 ¥'+maxPrice+' 间隔 '+interval+'ms\n手动支付'))return;
+ if(location.search.indexOf('auto=1')<0&&!confirm(it.name+' 编号 '+Object.keys(want).join(',')+'\n限价 ¥'+maxPrice+' 间隔 '+interval+'ms\n手动支付'))return;
  localStorage.setItem('wantNums',$('nums').value);localStorage.setItem('wantMaxPrice',maxPrice);localStorage.setItem('wantInterval',interval);
  if(!token&&!(await login()))return;
  running=true;stopFlag=false;$('start').textContent='运行中…';$('status').textContent='捡漏中';
