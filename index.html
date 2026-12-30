@@ -73,7 +73,7 @@ $('start').onclick=async function(){
  while(!stopFlag){
   rounds++;var found=[],scanned=0,seenIds={};
   for(var page=1;page<=30&&!stopFlag;page++){
-   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&pageSize=200&sortBy=price&sortDesc=false');
+   var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&page='+page+'&limit=200&sortBy=price&sortDesc=false&onSaleOnly=true');
    if(!ok(r)){log('列表失败 code='+r.code+' '+(r.msg||'')+(r.code===-99?' 网关限流掐连接,歇5秒':''));if(r.code===-99)await sleep(5000);
     if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
     break}
