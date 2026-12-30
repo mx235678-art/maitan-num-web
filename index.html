@@ -81,7 +81,7 @@ $('start').onclick=async function(){
 if(rounds===1&&page===1){var wantNum=Number(Object.keys(want)[0]);
     var cur0=(r.data&&(r.data.nextCursor||r.data.next_cursor))||'';
     log('策略 按编号排序 cursor='+cur0);
-    try{var dec=atob(cur0.replace(/-/g,'+').replace(/_/g,'/'));log('cursor解码 '+dec.slice(0,120));
+    try{var b64=cur0.replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';var dec=atob(b64);log('cursor解码 '+dec.slice(0,120));
      var obj=JSON.parse(dec);
      obj.lastGNum=wantNum-100;
      var crafted=btoa(JSON.stringify(obj)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
