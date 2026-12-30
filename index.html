@@ -27,7 +27,7 @@ button{border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:bold}
 <div><label>登录密码</label><input id="pwd" type="password" placeholder="登录密码"></div></div>
 <button id="login">登录</button>
 <div id="log"></div>
-<div class="btns"><button id="start">一键上车 · 捡漏</button><button id="stop">停止</button><button id="export">导出Excel表</button></div>
+<div class="btns"><button id="start">一键上车 · 捡漏</button><button id="stop">停止</button></div>
 <script>
 var API='https://gateway.maitan.net/lafe', token=localStorage.getItem('mt_token')||'', running=false, stopFlag=false, ITEMS=[];
 var $=function(id){return document.getElementById(id)};
@@ -57,26 +57,6 @@ $('maxPrice').value=localStorage.getItem('wantMaxPrice')||'1';
 $('interval').value=localStorage.getItem('wantInterval')||'1100';
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
 
-$('export').onclick=async function(){
- if(!token&&!(await login())){log('先登录');return}
- var it=ITEMS[Number($('item').value||0)];if(!it){log('藏品未加载');return}
- var cursor='',rows=[['编号','价格','listingId','卖家']],pages=0;
- log('导出开始 '+it.name);
- while(pages<500){
-  var r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=price&sortDesc=false&onSaleOnly=true'+(cursor?'&cursor='+encodeURIComponent(cursor):''));
-  if(!ok(r)){log('导出失败 code='+r.code);break}
-  var list=(r.data&&(r.data.list||r.data.records))||[];pages++;
-  list.forEach(function(x){rows.push([x.gNum||x.serialNumber||'',x.price||x.salePrice||'',x.id||x.listingId||'',(x.seller&&x.seller.nickname)||x.nickname||''])});
-  if(pages%10===0)log('导出已扫'+(rows.length-1)+'条');
-  cursor=(r.data&&(r.data.nextCursor||r.data.next_cursor))||'';
-  if(!cursor||!(r.data.hasMore??r.data.has_more))break;
-  await sleep(300);
- }
- var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
- var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
- a.download=it.name+'-市场挂单.csv';a.click();
- log('导出完成 共'+(rows.length-1)+'条 '+pages+'页');
-};
 $('stop').onclick=function(){stopFlag=true;log('点停止')};
 $('start').onclick=async function(){
  if(running)return;
