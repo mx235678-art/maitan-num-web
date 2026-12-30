@@ -94,7 +94,7 @@ if(rounds===1&&page===1){var wantNum=Number(Object.keys(want)[0]);
       log('试跳 '+variants[vi][0]+' code='+tr.code+' '+(tr.msg||'')+' 首编号='+(tl[0]?(tl[0].gNum||tl[0].serialNumber):'无'));
       if(tl.length&&Math.abs(Number(tl[0].gNum||tl[0].serialNumber)-wantNum)<5000){cursor=crafted;log('跳页成功 从目标附近扫');break}
       await sleep(interval)}
-    }catch(e){log('cursor非JSON '+e.message)}
+    }catch(e){log('cursor非JSON '+e.message)}}
 if(cursor){r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=gNum&sortDesc=false&onSaleOnly=true&cursor='+encodeURIComponent(cursor))}
       var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
