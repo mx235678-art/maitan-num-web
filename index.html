@@ -59,7 +59,7 @@ function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
 
 $('export').onclick=async function(){
  if(!token&&!(await login())){log('先登录');return}
- var it=items[Number($('item').value||0)];if(!it){log('藏品未加载');return}
+ var it=ITEMS[Number($('item').value||0)];if(!it){log('藏品未加载');return}
  var cursor='',rows=[['编号','价格','listingId','卖家']],pages=0;
  log('导出开始 '+it.name);
  while(pages<500){
