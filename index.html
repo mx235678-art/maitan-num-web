@@ -83,7 +83,7 @@ if(rounds===1&&page===1){var wantNum=Number(Object.keys(want)[0]);
     log('策略 按编号排序 cursor='+cur0);
     try{var dec=atob(cur0.replace(/-/g,'+').replace(/_/g,'/'));log('cursor解码 '+dec.slice(0,120));
      var obj=JSON.parse(dec);
-     for(var k in obj){if(typeof obj[k]==='number'&&obj[k]>0&&obj[k]<2000000)obj[k]=wantNum-100}
+     obj.lastGNum=wantNum-100;
      var crafted=btoa(JSON.stringify(obj)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
      var tr=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=gNum&sortDesc=false&onSaleOnly=true&cursor='+encodeURIComponent(crafted));
      var tl=(tr.data&&(tr.data.list||tr.data.records))||[];
