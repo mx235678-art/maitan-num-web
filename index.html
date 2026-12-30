@@ -33,7 +33,7 @@ var API='https://gateway.maitan.net/lafe', token=localStorage.getItem('mt_token'
 var $=function(id){return document.getElementById(id)};
 function log(m){var t=new Date(),p=function(n){return(n<10?'0':'')+n};
  $('log').textContent=p(t.getHours())+':'+p(t.getMinutes())+':'+p(t.getSeconds())+' '+m+'\n'+$('log').textContent;}
-function req(method,path,obj){var h={'Accept':'application/json'};if(token)h.Authorization='Bearer '+token;
+function req(method,path,obj){var h={'Accept':'application/json','Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;
  return fetch(API+path,{method:method,headers:h,body:obj?JSON.stringify(obj):undefined}).then(function(r){return r.json()}).catch(function(){return{code:-99,msg:'网络错误'}});}
 function ok(r){return r&&(r.code===200||r.code===0)}
 function findToken(d){if(!d||typeof d!=='object')return'';var ks=['accessToken','token','access_token','jwt'];
@@ -92,7 +92,7 @@ $('start').onclick=async function(){
    var oid=r2.data&&(r2.data.orderID||r2.data.orderId||r2.data.id);
    if(ok(r2)&&oid){got[num]=true;
     $('prog').textContent=Object.keys(got).length+'/'+target;$('status').textContent='已锁到';
-    log('★★锁到 '+it.name+' #'+num+' ¥'+price+' 订单 '+oid+' 进度 '+Object.keys(got).length+'/'+target+' 去脉探订单手动付');
+    log('★★锁到 '+it.name+' #'+num+' ¥'+price+' 订单 '+oid+' 进度 '+Object.keys(got).length+'/'+target);var a=document.createElement('a');a.href='https://veins.maitan.net/profile/';a.textContent='点此去脉探订单手动支付 #'+num+' ¥'+price;a.style.cssText='display:block;background:#c92a2a;color:#fff;text-align:center;padding:14px;border-radius:10px;font-weight:bold;text-decoration:none;margin-top:10px';document.body.insertBefore(a,$('log'));
     if(navigator.vibrate)navigator.vibrate(500);
    }else{log('#'+num+' 单锁失败 code='+r2.code+' '+(r2.msg||''));
     if(r2.code===7||r2.code===401)await login()}
