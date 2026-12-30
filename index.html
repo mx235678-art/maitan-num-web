@@ -79,7 +79,7 @@ $('start').onclick=async function(){
     if(r.code===7||r.code===401){if(!(await login())){running=false;$('start').textContent='一键上车 · 捡漏';return}}
     break}
 if(rounds===1&&page===1){var wantNum=Object.keys(want)[0];
-    var probes=['maxPrice=1','priceMax=1','maxPriceCents=100','priceTo=1','pageSize=200','limit=200&pageSize=200','gNum='+wantNum,'sortBy=gNum&sortDesc=false'];
+    var probes=['size=200','count=200','num=200','limit=20&sortBy=gNum&sortDesc=false','sortBy=gNum&sortDesc=true'];
     for(var pi=0;pi<probes.length;pi++){var pr=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=5&onSaleOnly=true&'+probes[pi]);
      var pl=(pr.data&&(pr.data.list||pr.data.records))||[];log('探针 '+probes[pi]+' code='+pr.code+' 条数='+pl.length+' 首编号='+(pl[0]?(pl[0].gNum||pl[0].serialNumber):'无')+' total='+((pr.data&&pr.data.total)||'?')+' cursor='+((pr.data&&(pr.data.nextCursor||pr.data.next_cursor))||'无'));await sleep(interval)}}
       var list=(r.data&&(r.data.list||r.data.records))||[];
