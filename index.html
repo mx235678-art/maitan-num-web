@@ -95,9 +95,6 @@ if(rounds===1&&page===1){var wantNum=Number(Object.keys(want)[0]);
       if(tl.length&&Math.abs(Number(tl[0].gNum||tl[0].serialNumber)-wantNum)<5000){cursor=crafted;log('跳页成功 从目标附近扫');break}
       await sleep(interval)}
     }catch(e){log('cursor非JSON '+e.message)}
-    var probes=['size=200','count=200'];
-    for(var pi=0;pi<probes.length;pi++){var pr=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=5&onSaleOnly=true&'+probes[pi]);
-     var pl=(pr.data&&(pr.data.list||pr.data.records))||[];log('探针 '+probes[pi]+' 条数='+pl.length);await sleep(interval)}}
 if(cursor){r=await req('GET','/mall/v2/market/listing/list?productId='+it.productId+'&limit=100&sortBy=gNum&sortDesc=false&onSaleOnly=true&cursor='+encodeURIComponent(cursor))}
       var list=(r.data&&(r.data.list||r.data.records))||[];
    if(!list.length)break;
@@ -126,5 +123,5 @@ if(cursor){r=await req('GET','/mall/v2/market/listing/list?productId='+it.produc
  running=false;$('start').textContent='一键上车 · 捡漏';$('status').textContent='已停止';
  log('已下车 买到 '+Object.keys(got).length+'/'+target);
 };
-loadItems();log('就绪 v24 填编号点上车 手动支付');
+loadItems();log('就绪 填编号点上车 手动支付');
 </script></body></html>
